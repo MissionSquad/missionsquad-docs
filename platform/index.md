@@ -21,6 +21,7 @@ This section documents the Mission Squad Platform UI. It covers dashboard naviga
 - [Prompt Studio](/platform/prompt-studio) — iterate prompts, stream events, save back to agents
 - [Embeddings](/platform/embeddings) — upload files, manage vector stores, diagnostics
 - [Workflows](/platform/workflows) — compose multi‑agent pipelines with data interpolation
+- [Webhooks](/platform/webhooks) — trigger a saved run and receive its final result at your own endpoint
 - [Factories](/platform/factories) — chain agents and workflows into schedulable pipelines
 - [Video → Workflow](/platform/video-to-workflow) — analyze video and turn demos into workflows
 - [Schedules](/platform/schedules) — run agents/workflows/factories on a cadence with delivery

@@ -46,7 +46,8 @@ interface TriggerConfig {
   payloadTransform?: Record<string, unknown>      // optional whitelist mapping; absent = payload unchanged
   executionMode?: "sync" | "async"                // default "sync"; forced "async" in hmac_sha256 mode
   sendResultInResponse?: boolean   // return the action result in the trigger response
-  resultWebhookUrl?: string        // also POST the result to this URL
+  resultWebhookUrl?: string        // POST the action result (run started for workflows/factories)
+  callback_url?: string            // POST the terminal workflow/factory outcome to a public HTTPS URL
 }
 
 // Conditions evaluate against { body, headers } (see the platform guide for
@@ -127,6 +128,7 @@ Body (`CreateWebhookRequest`):
   outboundConfig?: OutboundConfig // required when type === "outbound" (needs targetUrl)
   expiresAt?: string
   tags?: string[]
+  callback_secret?: string     // write-only signing key required when enabling callback_url
   secret?: string              // optional bring-your-own secret: 16-128 printable ASCII chars, no whitespace
   verificationMode?: WebhookVerificationMode // "hmac_sha256" only valid for generic_trigger
 }
@@ -185,6 +187,7 @@ Update a webhook. Body (`UpdateWebhookRequest`):
   name?: string
   description?: string
   enabled?: boolean
+  callback_secret?: string     // set or rotate the completion signing key
   triggerConfig?: TriggerConfig
   outboundConfig?: OutboundConfig
   tags?: string[]
@@ -294,7 +297,7 @@ Response (sync mode, the default): the action result is returned with the action
 
 Response (async mode — opt-in via `executionMode: "async"`, always on in `hmac_sha256` mode): HTTP
 **202** `{ success: true, accepted: true, executionId, runId? }` immediately; the action completes in
-the background and its outcome lands in the execution record.
+the background. For workflows and factories the execution record contains the dispatch result. The run record holds the final outcome.
 
 Status codes: `401` (missing/invalid secret or signature), `404` (webhook not found), `403` (disabled),
 `415` (wrong content type), `400` (invalid JSON / non-object payload / cannot trigger an `outbound`
@@ -319,6 +322,31 @@ For GET requests the OAuth params arrive as query params (`code`, `state`, `erro
 completion message to the opener window and closes the popup; send `Accept: application/json` to get a
 JSON result instead. This flow is set up for you by
 [MCP Servers (Connect & OAuth)](/api/reference/mcp-servers) — you do not call it directly.
+
+## Completion callback delivery
+
+For saved `run_workflow` and `run_factory` triggers, set `triggerConfig.callback_url` and supply a top-level `callback_secret` when first enabling delivery. The signing key must be 16–128 printable ASCII characters without whitespace. Rotate it with `PUT /v1/webhooks/:webhookId`. Accepted runs keep the destination and key registered for that run. Direct [workflow runs](/api/reference/workflows#run-endpoints) can also request delivery.
+
+```json
+{
+  "eventId": "7b808cf7-7121-4c25-ba31-9130ef3e7009",
+  "kind": "workflow",
+  "runId": "run_42",
+  "executionId": "exec_42",
+  "status": "completed",
+  "result": "T-42 requires manual review."
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `eventId` | Stable across delivery attempts. Use it to apply a verdict only once. |
+| `kind`, `runId` | The run type (`workflow` or `factory`) and its ID. |
+| `executionId` | Present for webhook-triggered runs. |
+| `status` | `completed`, `error`, or `cancelled`. A paused factory remains pending. |
+| `result`, `error` | On completion, `result` is the workflow's main reply or the factory's final carry payload as a string. `error` carries the run's error message when available. |
+
+Check `X-MissionSquad-Signature` against `sha256=` followed by the hex HMAC-SHA256 of the exact request body bytes, keyed with the callback signing secret. Use a constant-time comparison before processing the JSON. Return a 2xx to acknowledge. Delivery allows up to six attempts, survives API restarts and leaves the run outcome intact.
 
 ## See also
 

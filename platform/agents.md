@@ -8,6 +8,8 @@ Purpose: Specialize a model with a system prompt, optional tools, and optional R
 
 ![Agents screen — Agents tab showing an Agent editor with fields for Name, Description, Agent Prompt (large textarea), Model selector, toggles for “Use Tools (MCP)” and “Use Embeddings (RAG)”. When Tools is enabled, a multiselect for specific tool functions appears. When Embeddings is enabled, a list of collections with checkboxes appears. Includes a Delete, Save and Advanced Options buttons.](./images/agents.png)
 
+Open **Agents** and choose **New Agent** to select a model, enter the instructions and save the agent. To create one from a recorded demonstration, choose **Video To Agent**.
+
 ## Key fields
 
 1) Agent Name / Description — used for lookup in lists and in the API (`model: "<agent-name>"`).  
