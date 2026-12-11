@@ -77,7 +77,7 @@ Unknown placeholders are left literally in place. In sync mode (the default) the
 
 ### run_workflow
 
-Starts a workflow run and responds immediately — the run itself always executes in the background (the response contains the `runId`, never the run's final output).
+Starts a saved workflow in the background. Async triggers return the `runId` in the acceptance response. For a sync trigger, enable `sendResultInResponse` to include the run ID.
 
 | `actionParams` field | Description |
 | --- | --- |
@@ -95,7 +95,7 @@ Check progress in the dashboard or via `GET /v1/core/workflow-runs/:runId`.
 
 ### run_factory
 
-Starts a factory run; identical response semantics to `run_workflow` (immediate `runId`, background execution). The factory run records `trigger: "webhook"`.
+Starts a factory run; identical response semantics to `run_workflow` (background execution and the same rules for returning the run ID). The factory run records `trigger: "webhook"`.
 
 | `actionParams` field | Description |
 | --- | --- |
@@ -249,13 +249,35 @@ Then in your GitHub repository: **Settings → Webhooks → Add webhook**
     { "success": true, "accepted": true, "executionId": "...", "runId": "..." }
     ```
 
-    `runId` is present for `run_workflow` / `run_factory`. Observe outcomes via the execution history endpoint or the run APIs.
+    `runId` is present for `run_workflow` / `run_factory`. Execution history records dispatch. Use the run API or a completion callback for the final outcome.
 *   **Duplicate deliveries are idempotent**: GitHub occasionally redelivers events; a delivery id (`X-GitHub-Delivery`) that was already processed responds `200` with `{ "success": true, "skipped": true, "reason": "duplicate_delivery" }` and runs nothing.
 *   `ping` events are answered without dispatching the action or counting a trigger.
 
 Note for container images: multi-arch packages can emit one `registry_package` event per manifest — use conditions (or dedup on your side) if you only want one action per publish. For CI-coupled flows (e.g. "review after checks pass"), a GitHub Actions job that calls the MissionSquad API remains a good alternative to direct webhooks.
 
 `executionMode: "async"` is also available to ordinary header-secret webhooks that want the 202-and-run-in-background behavior; `hmac_sha256` mode simply forces it.
+
+## Receive a final workflow or factory result
+
+To receive the final verdict at your gateway, register a generic trigger with a public HTTPS destination. Send this body to `POST /v1/webhooks` with your MissionSquad API key, replacing the workflow ID, destination and example signing key.
+
+```json
+{
+  "name": "Ticket triage",
+  "type": "generic_trigger",
+  "callback_secret": "replace-with-a-random-signing-key",
+  "triggerConfig": {
+    "action": "run_workflow",
+    "actionParams": { "workflowId": "wf_triage" },
+    "executionMode": "async",
+    "callback_url": "https://gateway.example.com/triage/results"
+  }
+}
+```
+
+1. Send `{"ticket":{"id":"T-42"}}` to the trigger URL with the inbound webhook secret. With the configuration above, a workflow prompt can use <code v-pre>{{ ticket.id }}</code>. For a factory, use `run_factory` and `actionParams.factoryConfigId`. Its initial carry payload supplies the same field to a first workflow step.
+2. Save the `executionId` and `runId` from the HTTP 202 response. Execution history records whether dispatch succeeded. The optional `resultWebhookUrl` also receives the dispatch result.
+3. When the run completes, fails, or is cancelled, MissionSquad POSTs the outcome to `callback_url`. Verify the signature over the raw body using `callback_secret`, deduplicate by `eventId`, and return a 2xx after accepting the event. Receiver failures are retried independently of the run. See the [completion callback contract](/api/reference/webhooks#completion-callback-delivery).
 
 ## Security
 

@@ -40,7 +40,7 @@ API parity (developer reference):
 - Tools/Servers inventory: `GET /v1/core/tools`, `GET /v1/core/servers` — see [Core Utilities](/api/reference/core-utilities)
 - Chat runs: `POST /v1/chat/completions` (OpenAI‑compatible; `model` can be a model name, one of your published agent names, or `shared/<ownerUsername>/<slug>`) — see [Chat Completions](/api/reference/chat-completions)
 - Embeddings & files: `/v1/files`, `/v1/vector_stores` — see [Files](/api/reference/files) and [Vector Stores](/api/reference/vector-stores)
-- Workflows: `POST /v1/core/agent-workflow` — see [Core Utilities](/api/reference/core-utilities)
+- Workflows: save with `POST /v1/core/workflows` and start with `POST /v1/core/workflow-runs` — see [Workflows](/api/reference/workflows)
 
 ## Navigation overview
 

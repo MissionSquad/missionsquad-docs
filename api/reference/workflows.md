@@ -201,11 +201,12 @@ Body:
 ```ts
 {
   workflowId: string;     // required
+  callback_url?: string;  // optional public HTTPS completion destination
   dataPayload?: string;   // optional JSON string; REPLACES the config's dataPayload for this run
 }
 ```
 
-Response (HTTP **202**): `{ success: true, runId: string, data: WorkflowRunRecord }`.
+The API returns HTTP **202** with `success`, `runId`, and `data` (the run record). When you supply `callback_url`, this response also contains a generated `callback_secret`. Keep it with the run ID to verify the terminal POST. A malformed callback URL, an HTTP URL, or a URL containing credentials returns `400`. See the [signed delivery contract](/api/reference/webhooks#completion-callback-delivery).
 
 Validation: `400` when `workflowId` is missing, when `dataPayload` is provided but is not a string, or
 when `dataPayload` is not valid JSON; `404` when the config does not exist for your account.
@@ -262,7 +263,9 @@ Forwarded `data:` event types (each carries `runId` plus contextual fields):
 `main_started`, `main_message_start`, `main_content_delta`, `main_message_stop`, `main_usage`,
 `main_tool_event`, `main_completed`, `workflow_completed`, `workflow_cancelled`, `error`.
 
-On failure the server sends `{ type: "error", message, errorCode?, dataPath? }` then `[DONE]`; on
+A helper model failure emits `helper_error` with its message. The main prompt receives the configured `failureMessage` or the error message. If the main model fails, the run ends in `error` and emits neither `main_completed` nor `workflow_completed`.
+
+On run failure the server sends `{ type: "error", message, errorCode?, dataPath? }` then `[DONE]`; on
 cancellation `{ type: "workflow_cancelled" }` then `[DONE]`.
 
 ```text

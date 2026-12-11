@@ -25,6 +25,10 @@ step to the next, with optional looping and scheduling.
 - **Schedules**: run a factory automatically on a UTC cadence (`once`/`daily`/`weekly`/`monthly` with
   `timesToRun`).
 
+## Trigger a factory from another service
+
+Configure a webhook with `action: "run_factory"` and set `actionParams.factoryConfigId` to the saved factory ID. By default, a nonempty JSON object in the trigger body becomes the initial carry payload. For example, a first workflow step can read <code v-pre>{{ ticket.id }}</code> from `{"ticket":{"id":"T-42"}}`. A successful dispatch gives you a run ID in async mode. To receive the final carry payload, error, or cancellation, configure a [completion callback](/api/reference/webhooks#completion-callback-delivery).
+
 ## Design tips
 
 - Put the deterministic, schema‑validated work in **workflow steps** and the open‑ended reasoning in

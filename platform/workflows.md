@@ -27,6 +27,14 @@ workflow's `dataPayload` (and can override it per run), then reference it in `ma
 
 The selector delimiter defaults to `|#|` and is configurable per workflow.
 
+## When an agent fails
+
+A helper that exhausts its attempts is marked **error**. Set `failureMessage` to the text the main agent should receive in place of that helper's answer. Without a configured fallback, the main agent receives the helper's error message. It can still complete the workflow.
+
+If the main agent fails, the workflow fails. The live run panel stops the main agent's activity indicator and shows the error. In a factory, a failed nested workflow fails its step. A workflow that completes using a helper fallback can still produce the next step's input.
+
+A transient provider error before output or tool activity can be attempted up to four times in total. Rejected credentials, missing models and depleted model-provider credits and explicit hard-quota refusals stop immediately. An ordinary rate limit can still be retried.
+
 ## Design tips
 
 - Keep helper agents single‑purpose (e.g., “gather latest headlines”, “extract tickers”).  
